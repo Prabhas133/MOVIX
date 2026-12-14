@@ -5,9 +5,10 @@ import {
   BrowserRouter,
   Routes,
   Route,
-  Link,
-  useLocation,
+  useLocation
 } from "react-router-dom";
+
+
 
 import Home from "./pages/Home.jsx";
 import MovieDetails from "./pages/MovieDetails.jsx";
@@ -18,8 +19,30 @@ import MyBookings from "./pages/MyBookings.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
 import ProtectedRoute from "./pages/ProtectedRoute.jsx";
+import OTPVerification from "./pages/OTPVerification";
+import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
+import AdminAddMovie from "./pages/Admin/Addmovies.jsx";
+import AdminMovies from "./pages/admin/AdminMovies.jsx";
+import AdminEditMovie from "./pages/admin/AdminEditMovie.jsx";
+import AdminAddTheatre from "./pages/admin/AdminAddTheatre.jsx";
+import AdminTheatres from "./pages/admin/AdminTheatres.jsx";
+import AdminEditTheatre from "./pages/admin/AdminEditTheatre.jsx";
+import AdminAddScreen from "./pages/admin/AdminAddScreen.jsx";
+import AdminScreens from "./pages/admin/AdminScreens.jsx";
+import AdminEditScreen from "./pages/admin/AdminEditScreen.jsx";
+import AdminAddShow from "./pages/admin/AdminAddShow.jsx";
+import AdminShows from "./pages/admin/AdminShows.jsx";
+import AdminBookings from "./pages/admin/AdminBookings.jsx";
+import AdminPaymentHistory from "./pages/admin/AdminPaymentHistory.jsx";
+
+import Navbar from "./components/Navbar.jsx";
+
 import heroImage from "./assets/M.png";
-// import BackButton from "./components/BackButton";
+
+
+
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function AppContent() {
   const location = useLocation();
@@ -34,10 +57,17 @@ function AppContent() {
     }
   });
 
-  const [showProfile, setShowProfile] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [currentAdmin, setCurrentAdmin] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("movix-current-admin") || "null"
+      );
+    } catch {
+      return null;
+    }
+  });
 
-  // Sync login status
+  // Synchronize login status
   useEffect(() => {
     const syncUser = () => {
       try {
@@ -51,403 +81,408 @@ function AppContent() {
       }
     };
 
+    const syncAdmin = () => {
+      try {
+        setCurrentAdmin(
+          JSON.parse(
+            localStorage.getItem("movix-current-admin") || "null"
+          )
+        );
+      } catch {
+        setCurrentAdmin(null);
+      }
+    };
+
     window.addEventListener("storage", syncUser);
     window.addEventListener("movix-auth-change", syncUser);
+    window.addEventListener("storage", syncAdmin);
+    window.addEventListener("movix-admin-auth-change", syncAdmin);
 
     return () => {
       window.removeEventListener("storage", syncUser);
       window.removeEventListener("movix-auth-change", syncUser);
+      window.removeEventListener("storage", syncAdmin);
+      window.removeEventListener("movix-admin-auth-change", syncAdmin);
     };
   }, []);
 
-  // Close menus when the route changes
-  useEffect(() => {
-    setShowMobileMenu(false);
-    setShowProfile(false);
-  }, [location.pathname]);
 
-  // Handle Movies and About section navigation
+
+  // Scroll to selected section
   useEffect(() => {
-    if (location.pathname !== "/" || !location.hash) {
-      return;
-    }
+    if (location.pathname !== "/" || !location.hash) return;
 
     const sectionId = location.hash.slice(1);
 
     const timer = setTimeout(() => {
       document.getElementById(sectionId)?.scrollIntoView({
         behavior: "smooth",
-        block: "start",
+        block: "start"
       });
     }, 150);
 
     return () => clearTimeout(timer);
   }, [location.pathname, location.hash]);
 
-  // Scroll to the top when navigating to a different page.
-  // Hash links are handled by the effect above.
+  // Scroll to top when navigating
   useEffect(() => {
-    if (location.pathname === "/" && location.hash) {
-      return;
-    }
+    if (location.pathname === "/" && location.hash) return;
 
     window.scrollTo({
       top: 0,
-      behavior: "instant",
+      behavior: "instant"
     });
   }, [location.pathname, location.hash]);
-
-  const goHome = () => {
-    closeMobileMenu();
-
-    if (location.pathname === "/" && !location.hash) {
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }
-  };
 
   const handleLogout = () => {
     localStorage.removeItem("movix-current-user");
     setCurrentUser(null);
-    setShowProfile(false);
-    setShowMobileMenu(false);
     window.dispatchEvent(new Event("movix-auth-change"));
   };
 
-  function closeMobileMenu() {
-    setShowMobileMenu(false);
-  }
+  const isAdminDashboard =
+    location.pathname === "/admin/dashboard";
 
   return (
     <div className="movix-app">
-      {/* Navbar */}
-      <nav className="navbar navbar-expand-lg navbar-dark movix-navbar">
-        <div className="container">
-          {/* Logo */}
-          <Link
-            className="navbar-brand movix-logo"
-            to="/"
-            onClick={goHome}
-          >
-            MOV<span>IX</span>
-          </Link>
 
-          {/* Mobile hamburger */}
-          <button
-            className="navbar-toggler"
-            type="button"
-            onClick={() =>
-              setShowMobileMenu((previous) => !previous)
-            }
-            aria-controls="movixNav"
-            aria-expanded={showMobileMenu}
-            aria-label="Toggle navigation"
-          >
-            <span className="navbar-toggler-icon"></span>
-          </button>
+      {isAdminDashboard ? (
+        <Routes>
+          <Route
+            path="/admin/dashboard"
+            element={<AdminDashboard />}
+          />
+        </Routes>
+      ) : (
+        <>
+          <Navbar
+            currentUser={currentUser}
+            currentAdmin={currentAdmin}
+            handleLogout={handleLogout}
+          />
 
-          {/* Navigation */}
-          <div
-            className={`navbar-collapse mobile-nav ${showMobileMenu ? "mobile-nav-open" : ""
-              }`}
-            id="movixNav"
-          >
-            <div className="navbar-nav mx-auto gap-lg-4">
-              <Link
-                className="nav-link"
-                to="/"
-                onClick={goHome}
-              >
-                Home
-              </Link>
-
-              <Link
-                className="nav-link"
-                to="/#movies"
-                onClick={closeMobileMenu}
-              >
-                Movies
-              </Link>
-
-              <Link
-                className="nav-link"
-                to="/#about"
-                onClick={closeMobileMenu}
-              >
-                About
-              </Link>
-
-              <Link
-                className="nav-link"
-                to="/my-bookings"
-                onClick={closeMobileMenu}
-              >
-                My Bookings
-              </Link>
-            </div>
-
-            {/* Profile / Login */}
-            <div className="navbar-actions ms-auto">
-              {currentUser ? (
-                <div className="profile-wrapper">
-                  <button
-                    type="button"
-                    className="btn profile-btn"
-                    onClick={() =>
-                      setShowProfile((previous) => !previous)
-                    }
-                    aria-expanded={showProfile}
-                  >
-                    <span className="profile-avatar">
-                      {currentUser.name?.charAt(0).toUpperCase() || "U"}
-                    </span>
-
-                    Profile
-
-                    <span className="profile-arrow">
-                      {showProfile ? "▲" : "▼"}
-                    </span>
-                  </button>
-
-                  {showProfile && (
-                    <div className="profile-dropdown">
-                      <h6>{currentUser.name || "Movix User"}</h6>
-                      <p>{currentUser.email}</p>
-
-                      <hr />
-
-                      <Link
-                        to="/my-bookings"
-                        className="profile-menu-link"
-                        onClick={() => {
-                          setShowProfile(false);
-                          closeMobileMenu();
-                        }}
-                      >
-                        My Bookings
-                      </Link>
-
-                      <button
-                        type="button"
-                        className="btn logout-btn w-100 mt-2"
-                        onClick={handleLogout}
-                      >
-                        Logout
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
+          <Routes>
+            <Route
+              path="/"
+              element={
                 <>
-                  <Link
-                    to="/login"
-                    className="btn movix-login-btn"
-                    onClick={closeMobileMenu}
-                  >
-                    Login
-                  </Link>
+                  <section className="movix-hero">
+                    <div className="container">
+                      <div className="row align-items-center">
+                        <div className="col-lg-7">
+                          <p className="movix-tagline">
+                            YOUR CINEMA EXPERIENCE STARTS HERE
+                          </p>
 
-                  <Link
-                    to="/signup"
-                    className="btn movix-signup-btn"
-                    onClick={closeMobileMenu}
-                  >
-                    Sign Up
-                  </Link>
+                          <h1 className="display-3 fw-bold">
+                            Movies that move <span>you.</span>
+                          </h1>
+
+                          <p className="hero-description">
+                            Discover your next favorite movie and book
+                            your perfect seat with Movix.
+                          </p>
+
+                          <a
+                            href="/#movies"
+                            className="btn movix-btn btn-lg mt-3"
+                          >
+                            Explore Movies →
+                          </a>
+                        </div>
+
+                        <div className="col-lg-5 movix-hero-image">
+                          <img
+                            src={heroImage}
+                            alt="Cinematic movie experience"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <Home />
                 </>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
-      {/* Page Routes */}
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <>
-              {/* Hero */}
-              <section className="movix-hero">
-                <div className="container">
-                  <div className="row align-items-center">
-                    <div className="col-lg-7">
-                      <p className="movix-tagline">
-                        YOUR CINEMA EXPERIENCE STARTS HERE
-                      </p>
+              }
+            />
 
-                      <h1 className="display-3 fw-bold">
-                        Movies that move <span>you.</span>
-                      </h1>
+            {/* PUBLIC ROUTES */}
 
-                      <p className="hero-description">
-                        Discover your next favorite movie and book
-                        your perfect seat with Movix.
-                      </p>
+            <Route path="/" element={<Home />} />
 
-                      <Link
-                        to="/#movies"
-                        className="btn movix-btn btn-lg mt-3"
-                        onClick={closeMobileMenu}
-                      >
-                        Explore Movies →
-                      </Link>
-                    </div>
+            <Route
+              path="/verify-otp"
+              element={<OTPVerification />}
+            />
 
-                    <div className="col-lg-5 movix-hero-image">
-                      <img
-                        src={heroImage}
-                        alt="Cinematic movie experience"
-                      />
-                    </div>
+            <Route
+              path="/admin/verify-otp"
+              element={<OTPVerification />}
+            />
+
+            <Route path="/login" element={<Login />} />
+
+            <Route path="/signup" element={<Signup />} />
+
+
+            {/* USER PROTECTED ROUTES */}
+
+            <Route
+              path="/movie/:id"
+              element={
+                <ProtectedRoute allowedRole="user">
+                  <MovieDetails />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/select-seats"
+              element={
+                <ProtectedRoute allowedRole="user">
+                  <SeatSelection />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/payment-history"
+              element={
+                <ProtectedRoute allowedRole="user">
+                  <Payment />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/booking-confirmation"
+              element={
+                <ProtectedRoute allowedRole="user">
+                  <Confirmation />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/my-bookings"
+              element={
+                <ProtectedRoute allowedRole="user">
+                  <MyBookings />
+                </ProtectedRoute>
+              }
+            />
+
+
+            {/* ADMIN PROTECTED ROUTES */}
+
+            <Route
+              path="/admin/dashboard"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/add-movie"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminAddMovie />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/movies"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminMovies />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/edit-movie/:movie_id"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminEditMovie />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/add-theatre"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminAddTheatre />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/theatres"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminTheatres />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/add-screen"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminAddScreen />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/edit-theatre/:theatre_id"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminEditTheatre />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/screens"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminScreens />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/edit-screen/:screen_id"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminEditScreen />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/add-show"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminAddShow />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/shows"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminShows />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/bookings"
+              element={
+                <ProtectedRoute allowedRole="admin">
+                  <AdminBookings />
+                </ProtectedRoute>
+              }
+            />
+
+                      <Route
+            path="/admin/payment-history"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <AdminPaymentHistory />
+              </ProtectedRoute>
+            }
+          />
+          </Routes>
+
+
+
+
+          <footer className="movix-footer" id="about">
+            <div className="container">
+              <div className="row gy-4 align-items-start">
+
+                <div className="col-12 col-md-4">
+                  <div className="movix-logo">
+                    MOV<span>IX</span>
+                  </div>
+
+                  <p className="movix-footer-description mt-3">
+                    Your ultimate movie destination. Discover movies,
+                    choose your perfect seats, and enjoy a seamless
+                    cinema booking experience with Movix.
+                  </p>
+                </div>
+
+                <div className="col-6 col-md-4">
+                  <h5 className="movix-footer-heading">
+                    About Movix
+                  </h5>
+
+                  <p className="movix-footer-text">
+                    We make movie discovery and ticket booking simple.
+                    Explore movies, compare showtimes, select seats,
+                    and keep your digital tickets in one place.
+                  </p>
+                </div>
+
+                <div className="col-6 col-md-4">
+                  <h5 className="movix-footer-heading">
+                    Quick Links
+                  </h5>
+
+                  <div className="movix-footer-links">
+                    <a href="/">Home</a>
+                    <a href="/#movies">Movies</a>
+                    <a href="/#about">About</a>
+                    <a href="/my-bookings">My Bookings</a>
                   </div>
                 </div>
-              </section>
 
-              <Home />
-            </>
-          }
-        />
+              </div>
 
-        <Route
-          path="/movie/:id"
-          element={<MovieDetails />}
-        />
+              <div className="movix-footer-bottom">
+                <p>© 2026 Movix. All rights reserved.</p>
 
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+                <div className="movix-social-links">
+                  <a
+                    href="https://www.linkedin.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <i className="bi bi-linkedin"></i>
+                  </a>
 
-        <Route
-          path="/seats"
-          element={
-            <ProtectedRoute>
-              <SeatSelection />
-            </ProtectedRoute>
-          }
-        />
+                  <a
+                    href="https://github.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <i className="bi bi-github"></i>
+                  </a>
+                </div>
 
-        <Route
-          path="/payment"
-          element={
-            <ProtectedRoute>
-              <Payment />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/confirmation"
-          element={
-            <ProtectedRoute>
-              <Confirmation />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/my-bookings"
-          element={
-            <ProtectedRoute>
-              <MyBookings />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
-
-      {/* Footer / About */}
-      <footer className="movix-footer" id="about">
-        <div className="container">
-          <div className="row gy-4 align-items-start">
-            <div className="col-12 col-md-4">
-              <Link
-                className="movix-logo"
-                to="/"
-                onClick={goHome}
-              >
-                MOV<span>IX</span>
-              </Link>
-
-              <p className="movix-footer-description mt-3">
-                Your ultimate movie destination. Discover movies,
-                choose your perfect seats, and enjoy a seamless
-                cinema booking experience with Movix.
-              </p>
-            </div>
-
-            <div className="col-6 col-md-4">
-              <h5 className="movix-footer-heading">About Movix</h5>
-              <p className="movix-footer-text">
-                We make movie discovery and ticket booking simple.
-                Explore movies, compare showtimes, select seats,
-                and keep your digital tickets in one place.
-              </p>
-            </div>
-
-            <div className="col-6 col-md-4">
-              <h5 className="movix-footer-heading">Quick Links</h5>
-
-              <div className="movix-footer-links">
-                <Link to="/" onClick={goHome}>
-                  Home
-                </Link>
-
-                <Link
-                  to="/#movies"
-                  onClick={closeMobileMenu}
-                >
-                  Movies
-                </Link>
-
-                <Link
-                  to="/#about"
-                  onClick={closeMobileMenu}
-                >
-                  About
-                </Link>
-
-                <Link
-                  to="/my-bookings"
-                  onClick={closeMobileMenu}
-                >
-                  My Bookings
-                </Link>
+                <p>
+                  Made with <span>❤️</span> for movie lovers.
+                </p>
               </div>
             </div>
-          </div>
+          </footer>
+        </>
+      )}
 
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+      />
 
-
-          <div className="movix-footer-bottom">
-            <p>© 2026 Movix. All rights reserved.</p>
-            {/* Social Media Links */}
-            <div className="movix-social-links">
-              <a
-                href="https://www.linkedin.com/in/prabhasdhanikonda/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                title="LinkedIn"
-              >
-                <i className="bi bi-linkedin"></i>
-              </a>
-
-              <a
-                href="https://github.com/Prabhas133"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-                title="GitHub"
-              >
-                <i className="bi bi-github"></i>
-              </a>
-            </div>
-            <p>
-              Made with <span>❤️</span> for movie lovers.
-            </p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -1,191 +1,426 @@
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import movies from "../data/movies";
 
-// Theatre details and demo showtimes
-const theatres = [
-  {
-    id: "cinepolis-pvp",
-    name: "Cinépolis: PVP Square Mall",
-    location: "Vijayawada",
-    subtitle: "Premium Multiplex Cinema",
-    showtimes: [
-      { time: "07:50 PM", screen: "Renovated" },
-      { time: "08:05 PM", screen: "Renovated" },
-      { time: "10:25 PM", screen: "Renovated" },
-      { time: "11:10 PM", screen: "Renovated" },
-    ],
-  },
-  {
-    id: "abr-kanuru",
-    name: "ABR Cinemas Neo Screen X",
-    location: "Kanuru, Vijayawada",
-    subtitle: "Premium Cinema Experience",
-    showtimes: [
-      { time: "09:45 PM", screen: "Neo Screen X" },
-      { time: "11:15 PM", screen: "Dolby 7.1" },
-    ],
-  },
-  {
-    id: "cinepolis-powerone",
-    name: "Cinépolis: Power One Mall",
-    location: "Vijayawada",
-    subtitle: "Multiplex Cinema",
-    showtimes: [
-      { time: "08:05 PM", screen: "Dolby 7.1" },
-      { time: "11:30 PM", screen: "Dolby 7.1" },
-    ],
-  },
-  {
-    id: "inox-laila",
-    name: "INOX: Laila Mall",
-    location: "M.G. Road, Vijayawada",
-    subtitle: "4K Laser | Dolby Atmos",
-    showtimes: [
-      { time: "07:35 PM", screen: "4K Laser" },
-      { time: "11:00 PM", screen: "Dolby Atmos" },
-    ],
-  },
-];
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
+const API_URL = "http://localhost:5000";
 
 function MovieDetails() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { id } = useParams();
+    const params = useParams();
+    const location = useLocation();
+    const navigate = useNavigate();
 
-  const movie =
-    location.state?.movie ||
-    movies.find((item) => String(item.id) === id);
+    const movie_id =
+        params.movie_id ||
+        params.id ||
+        params.movieId ||
+        location.state?.movie?.movie_id ||
+        location.state?.movie?.id;
 
-  const handleShowtime = (theatre, show) => {
-    navigate("/seats", {
-      state: {
-        movie,
-        time: show.time,
-        theatre: theatre.name,
-        theatreId: theatre.id,
-        screen: show.screen,
-      },
-    });
-  };
-
-  if (!movie) {
-    return (
-      <section className="container py-5">
-        <h2>Movie not found</h2>
-        <button
-          className="btn movix-btn mt-3"
-          onClick={() => navigate("/")}
-        >
-          Back to Movies
-        </button>
-      </section>
+    const [movie, setMovie] = useState(
+        location.state?.movie
+            ? {
+                ...location.state.movie,
+                movie_id:
+                    location.state.movie.movie_id ||
+                    location.state.movie.id,
+                rating: location.state.movie.rating ?? 0
+            }
+            : null
     );
-  }
 
-  return (
-    <section className="container py-5 movie-details-page">
-      <button
-        className="btn btn-outline-light mb-4"
-        onClick={() => navigate("/#movies")}
-      >
-        ← Back to Movies
-      </button>
+    const [shows, setShows] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [selectedDate, setSelectedDate] = useState("");
 
-      {/* Movie poster and information */}
-      <div className="row g-4 g-lg-5 mb-5 align-items-start movie-overview">
-        <div className="col-12 col-sm-5 col-lg-3">
-          <img
-            src={movie.poster}
-            alt={movie.title}
-            className="movie-details-poster"
-          />
-        </div>
+    // FETCH MOVIE DETAILS AND SHOWS
+    const fetchMovieShows = async () => {
+        if (!movie_id) {
+            toast.error("Movie ID is missing. Please select a movie again.");
+            setLoading(false);
+            return;
+        }
 
-        <div className="col-12 col-sm-7 col-lg-6 movie-info-column">
-          <p className="movix-tagline">MOVIX PRESENTS</p>
+        try {
+            setLoading(true);
 
-          <h1 className="fw-bold mb-3">{movie.title}</h1>
+            // FETCH MOVIE DETAILS
+            const movieResponse = await axios.get(
+                `${API_URL}/user/movies`
+            );
 
-          <p className="text-secondary mb-3">
-            {movie.genre}
-          </p>
+            const foundMovie = movieResponse.data.movies?.find(
+                item => String(item.movie_id) === String(movie_id)
+            );
 
-          <p className="movie-description mb-4">
-            {movie.description || "Enjoy this movie at Movix."}
-          </p>
+            if (!foundMovie) {
+                toast.error("Movie not found");
+                setMovie(null);
+                setShows([]);
+                return;
+            }
 
-          <div className="d-flex flex-wrap gap-3 mb-4">
-            <strong className="movie-rating">
-              ★ {movie.rating}/10
-            </strong>
+            const movieData = {
+                ...foundMovie,
+                id: foundMovie.movie_id,
+                movie_id: foundMovie.movie_id,
+                title: foundMovie.movie_title,
+                rating: foundMovie.rating ?? 0
+            };
 
-            <span>{movie.language}</span>
+            setMovie(movieData);
 
-            {movie.duration && <span>{movie.duration}</span>}
-          </div>
+            // FETCH SCHEDULED SHOWS
+            const response = await axios.get(
+                `${API_URL}/user/movies/${movie_id}/shows`
+            );
 
-          <h3 className="mb-3">About the Movie</h3>
+            if (response.data.status === "success") {
+                setShows(response.data.shows || []);
+            } else {
+                setShows([]);
+                toast.error("Unable to fetch show details");
+            }
 
-          <p className="movie-description">
-            {movie.description || "Discover the story of this movie."}
-          </p>
-        </div>
-      </div>
+        } catch (error) {
+            console.error("Movie details error:", error);
+            console.error("API response:", error.response?.data);
 
-      {/* Theatre selection */}
-      <div className="theatre-section">
-        <p className="movix-tagline">CHOOSE YOUR EXPERIENCE</p>
+            setShows([]);
 
-        <h2 className="fw-bold mb-4">Select a Theatre</h2>
+            toast.error(
+                error.response?.data?.message ||
+                "Unable to load movie details"
+            );
 
-        <div className="row g-4">
-          {theatres.map((theatre) => (
-            <div className="col-12" key={theatre.id}>
-              <div className="theatre-card h-100">
-                <div className="d-flex align-items-center gap-3 mb-3">
-                  <div className="theatre-icon">🎬</div>
+        } finally {
+            setLoading(false);
+        }
+    };
 
-                  <div className="theatre-heading">
-                    <h4 className="mb-1">{theatre.name}</h4>
+    useEffect(() => {
+        fetchMovieShows();
+    }, [movie_id]);
 
-                    <p className="text-secondary mb-1">
-                      {theatre.location}
+    // GET UNIQUE SHOW DATES
+    const availableDates = [
+        ...new Set(shows.map(show => show.show_date))
+    ];
+
+    // SET DEFAULT DATE
+    useEffect(() => {
+        if (availableDates.length > 0) {
+            if (
+                !selectedDate ||
+                !availableDates.includes(selectedDate)
+            ) {
+                setSelectedDate(availableDates[0]);
+            }
+        } else {
+            setSelectedDate("");
+        }
+    }, [shows]);
+
+    // FILTER SHOWS BY DATE
+    const filteredShows = shows.filter(
+        show => show.show_date === selectedDate
+    );
+
+    // GROUP SHOWS BY THEATRE
+    const groupedTheatres = filteredShows.reduce((groups, show) => {
+        if (!groups[show.theatre_id]) {
+            groups[show.theatre_id] = {
+                theatre_id: show.theatre_id,
+                theatre_name: show.theatre_name,
+                theatre_address: show.theatre_address,
+                shows: []
+            };
+        }
+
+        groups[show.theatre_id].shows.push(show);
+
+        return groups;
+    }, {});
+
+    // SELECT SHOW AND CONTINUE TO SEAT SELECTION
+    const handleSelectShow = (show) => {
+
+        if (!show.show_id) {
+            toast.error("Show ID is missing");
+            return;
+        }
+
+        navigate("/select-seats", {
+            state: {
+                movie: movie,
+                show: show
+            }
+        });
+    };
+
+    if (loading) {
+        return (
+            <div className="text-center py-5 text-white">
+                <div
+                    className="spinner-border"
+                    style={{ color: "#f04464" }}
+                />
+                <p className="mt-3">
+                    Loading movie details...
+                </p>
+                <ToastContainer theme="dark" />
+            </div>
+        );
+    }
+
+    if (!movie) {
+        return (
+            <div className="container text-center text-white py-5">
+                <ToastContainer theme="dark" />
+
+                <h3>Movie not found</h3>
+
+                <button
+                    className="btn movix-btn mt-3"
+                    onClick={() => navigate("/")}
+                >
+                    Back to Movies
+                </button>
+            </div>
+        );
+    }
+
+    const posterUrl = movie.poster
+        ? `${API_URL}/static/uploads/${encodeURIComponent(movie.poster)}`
+        : "";
+
+    return (
+        <div className="container py-4 text-white">
+
+            <ToastContainer theme="dark" />
+
+            {/* BACK BUTTON */}
+            <button
+                className="btn btn-outline-light mb-4"
+                onClick={() => navigate("/")}
+            >
+                ← Back to Movies
+            </button>
+
+            {/* MOVIE DETAILS */}
+            <div className="row g-4 mb-5">
+
+                <div className="col-12 col-md-4 col-lg-3">
+                    <img
+                        src={posterUrl}
+                        alt={movie.movie_title || movie.title}
+                        className="img-fluid rounded-3 w-100"
+                        onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                        }}
+                    />
+                </div>
+
+                <div className="col-12 col-md-8 col-lg-9">
+
+                    <p
+                        style={{
+                            color: "#f04464",
+                            letterSpacing: "4px",
+                            fontWeight: "bold"
+                        }}
+                    >
+                        MOVIX PRESENTS
                     </p>
 
-                    <small className="text-secondary">
-                      {theatre.subtitle}
-                    </small>
-                  </div>
+                    <h1 className="fw-bold">
+                        {movie.movie_title || movie.title}
+                    </h1>
+
+                    <p className="text-secondary fs-5">
+                        {movie.genre}
+                    </p>
+
+                    <p className="fs-5">
+                        {movie.description}
+                    </p>
+
+                    <div className="d-flex flex-wrap gap-4 mt-4">
+
+                        <span style={{ color: "#ffc107" }}>
+                            ★ {Number(movie.rating ?? 0).toFixed(1)}/10
+                        </span>
+
+                        <span>{movie.language}</span>
+
+                        <span>
+                            {movie.duration} minutes
+                        </span>
+
+                    </div>
+
                 </div>
-
-                <hr />
-
-                <h5 className="mb-3">Available Showtimes</h5>
-
-                <div className="d-flex flex-wrap gap-3">
-                  {theatre.showtimes.map((show) => (
-                    <button
-                      key={`${theatre.id}-${show.time}`}
-                      type="button"
-                      className="btn showtime-btn"
-                      onClick={() => handleShowtime(theatre, show)}
-                    >
-                      <div className="fw-bold">{show.time}</div>
-                      <small className="d-block">{show.screen}</small>
-                    </button>
-                  ))}
-                </div>
-
-                <p className="text-secondary small mt-3 mb-0">
-                  Select a showtime to book your seats.
-                </p>
-              </div>
             </div>
-          ))}
+
+            <hr className="border-secondary" />
+
+            {/* THEATRE SELECTION */}
+            <section className="mt-5">
+
+                <p
+                    style={{
+                        color: "#f04464",
+                        letterSpacing: "4px",
+                        fontWeight: "bold"
+                    }}
+                >
+                    CHOOSE YOUR EXPERIENCE
+                </p>
+
+                <h2 className="fw-bold mb-4">
+                    Select a Theatre
+                </h2>
+
+                {/* DATE SELECTION */}
+                {availableDates.length > 0 && (
+                    <div className="d-flex flex-wrap gap-2 mb-4">
+
+                        {availableDates.map(date => (
+                            <button
+                                key={date}
+                                className={`btn ${
+                                    selectedDate === date
+                                        ? "movix-btn"
+                                        : "btn-outline-light"
+                                }`}
+                                onClick={() => setSelectedDate(date)}
+                            >
+                                {new Date(
+                                    date + "T00:00:00"
+                                ).toLocaleDateString("en-IN", {
+                                    day: "numeric",
+                                    month: "short",
+                                    weekday: "short"
+                                })}
+                            </button>
+                        ))}
+
+                    </div>
+                )}
+
+                {/* NO SHOWS */}
+                {shows.length === 0 ? (
+
+                    <div className="text-center py-5">
+                        <h4>No Shows Available</h4>
+
+                        <p className="text-secondary">
+                            No theatres or showtimes have been added by Admin yet.
+                        </p>
+                    </div>
+
+                ) : Object.keys(groupedTheatres).length === 0 ? (
+
+                    <div className="text-center py-5">
+                        <h4>No Shows on This Date</h4>
+                    </div>
+
+                ) : (
+
+                    Object.values(groupedTheatres).map(theatre => (
+
+                        <div
+                            key={theatre.theatre_id}
+                            className="card mb-4"
+                            style={{
+                                background: "#1c1c27",
+                                border: "1px solid #34343f",
+                                color: "white",
+                                borderRadius: "15px"
+                            }}
+                        >
+
+                            <div className="card-body p-4">
+
+                                {/* THEATRE INFORMATION */}
+                                <div className="d-flex align-items-center gap-3 mb-3">
+
+                                    <div
+                                        className="rounded-3 p-3"
+                                        style={{
+                                            background: "#30202f"
+                                        }}
+                                    >
+                                        🎬
+                                    </div>
+
+                                    <div>
+                                        <h4 className="fw-bold mb-1">
+                                            {theatre.theatre_name}
+                                        </h4>
+
+                                        <p className="text-secondary mb-0">
+                                            {theatre.theatre_address}
+                                        </p>
+                                    </div>
+
+                                </div>
+
+                                <hr className="border-secondary" />
+
+                                <h5 className="mb-3">
+                                    Available Showtimes
+                                </h5>
+
+                                {/* SHOWTIME BUTTONS */}
+                                <div className="d-flex flex-wrap gap-3">
+
+                                    {theatre.shows.map(show => (
+
+                                        <button
+                                            key={show.show_id}
+                                            className="btn btn-outline-success"
+                                            onClick={() =>
+                                                handleSelectShow(show)
+                                            }
+                                            style={{
+                                                minWidth: "135px",
+                                                padding: "12px"
+                                            }}
+                                        >
+                                            <strong>
+                                                {show.show_time}
+                                            </strong>
+
+                                            <div className="small mt-1">
+                                                {show.screen_name}
+                                            </div>
+
+                                            <div className="small mt-1">
+                                                ₹{Number(show.ticket_price).toFixed(2)}
+                                            </div>
+
+                                        </button>
+
+                                    ))}
+
+                                </div>
+
+                                <p className="text-secondary mt-3 mb-0">
+                                    Select a showtime to book your seats.
+                                </p>
+
+                            </div>
+                        </div>
+
+                    ))
+                )}
+
+            </section>
         </div>
-      </div>
-    </section>
-  );
+    );
 }
 
 export default MovieDetails;

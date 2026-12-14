@@ -1,567 +1,386 @@
-import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import axios from "axios";
+
+const API_URL = "http://localhost:5000";
 
 function Payment() {
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    const {
-        movie,
-        time,
-        selectedSeats = [],
-        selectedSeatDetails = [],
-        totalAmount,
-        theatre,
-        theatreId,
-        screen,
-    } = location.state || {};
-
-    const [paymentMethod, setPaymentMethod] = useState("UPI");
-    const [customerName, setCustomerName] = useState("");
-    const [email, setEmail] = useState("");
-    const [showToast, setShowToast] = useState(false);
-
-    // Coupon states
-    const [couponCode, setCouponCode] = useState("");
-    const [appliedCoupon, setAppliedCoupon] = useState(null);
-    const [couponMessage, setCouponMessage] = useState("");
-    const [couponError, setCouponError] = useState("");
-
-    // Seat categories and prices
-    const seatDetails =
-        selectedSeatDetails.length > 0
-            ? selectedSeatDetails
-            : selectedSeats.map((seat) => {
-                const row = seat.charAt(0);
-
-                const category =
-                    row === "A"
-                        ? { name: "Premium", price: 300 }
-                        : ["B", "C"].includes(row)
-                            ? { name: "Gold", price: 200 }
-                            : { name: "Silver", price: 150 };
-
-                return {
-                    seat,
-                    category: category.name,
-                    price: category.price,
-                };
-            });
-
-    const calculatedTotal = seatDetails.reduce(
-        (total, item) => total + Number(item.price || 0),
-        0
-    );
-
-    const originalAmount =
-        totalAmount !== undefined &&
-            totalAmount !== null &&
-            Number.isFinite(Number(totalAmount))
-            ? Number(totalAmount)
-            : calculatedTotal;
-
-    // Calculate discount from the applied coupon object
-    const discountAmount = appliedCoupon?.discount || 0;
-
-    const payableAmount = Math.max(
-        0,
-        originalAmount - discountAmount
-    );
+    const [payments, setPayments] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        if (!showToast) return;
+        fetchPaymentHistory();
+    }, []);
 
-        const timer = setTimeout(() => {
-            setShowToast(false);
-        }, 2000);
+    const fetchPaymentHistory = async () => {
+        try {
+            setLoading(true);
+            setError("");
 
-        return () => clearTimeout(timer);
-    }, [showToast]);
+            const response = await axios.get(
+                `${API_URL}/user/payment-history`,
+                { withCredentials: true }
+            );
 
-    // Apply coupon
-    const handleApplyCoupon = () => {
-        setCouponError("");
-        setCouponMessage("");
+            if (response.data.status === "success") {
+                setPayments(response.data.payments || []);
+            } else {
+                setError(
+                    response.data.message || "Unable to load payment history."
+                );
+            }
+        } catch (err) {
+            console.error("Payment history error:", err);
 
-        if (originalAmount <= 300) {
-            setAppliedCoupon(null);
-            setCouponError("Coupons are applicable only for bookings above ₹300.");
-            return;
-        }
-
-        const code = couponCode.trim().toUpperCase();
-
-        if (code === "MOVIX10") {
-            setAppliedCoupon({
-                code: "MOVIX10",
-                discount: Math.round(originalAmount * 0.1),
-            });
-            setCouponMessage("10% discount applied successfully!");
-        } else if (code === "MOVIX50") {
-            setAppliedCoupon({
-                code: "MOVIX50",
-                discount: Math.min(50, originalAmount),
-            });
-            setCouponMessage("₹50 discount applied successfully!");
-        } else {
-            setAppliedCoupon(null);
-            setCouponError("Invalid coupon code.");
+            if (err.response?.status === 401) {
+                setError("Please login to view your payment history.");
+            } else {
+                setError(
+                    err.response?.data?.message ||
+                    "Unable to load payment history."
+                );
+            }
+        } finally {
+            setLoading(false);
         }
     };
 
+    // Use only images served by the Flask application.
+    // No TMDB image URLs are generated here.
+    const getPosterUrl = (poster) => {
+        if (!poster) return "/placeholder-movie.png";
 
-    if (!movie || !time || !selectedSeats.length) {
+        const value = String(poster).trim();
+
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            // Do not load external/TMDB image URLs.
+            return "/placeholder-movie.png";
+        }
+
+        if (value.startsWith("/")) {
+            return `${API_URL}${value}`;
+        }
+
+        if (value.startsWith("static/") || value.startsWith("uploads/")) {
+            return `${API_URL}/${value}`;
+        }
+
+        return `${API_URL}/static/uploads/${value}`;
+    };
+
+    const formatDate = (date) => {
+        if (!date) return "Not available";
+
+        const parsedDate = new Date(date);
+        if (Number.isNaN(parsedDate.getTime())) return String(date);
+
+        return parsedDate.toLocaleString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    };
+
+    const formatShowDate = (date) => {
+        if (!date) return "Not available";
+
+        const value = String(date).slice(0, 10);
+        const parsedDate = new Date(`${value}T00:00:00`);
+
+        if (Number.isNaN(parsedDate.getTime())) return value;
+
+        return parsedDate.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+    };
+
+    const formatTime = (time) => {
+        if (!time) return "Not available";
+
+        // MySQL TIME may arrive as "10:30:00" or "10:30:00".
+        const value = String(time);
+        const match = value.match(/^(\d{1,2}):(\d{2})/);
+
+        if (!match) return value;
+
+        const hours = Number(match[1]);
+        const minutes = Number(match[2]);
+
+        return new Date(
+            2000, 0, 1, hours, minutes
+        ).toLocaleTimeString("en-IN", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        });
+    };
+
+    const getStatusClass = (status) => {
+        switch (String(status || "").toLowerCase()) {
+            case "captured":
+                return "bg-success";
+            case "refunded":
+                return "bg-info text-dark";
+            case "failed":
+                return "bg-danger";
+            case "authorized":
+                return "bg-warning text-dark";
+            default:
+                return "bg-secondary";
+        }
+    };
+
+    const successfulPayments = payments.filter(
+        (payment) =>
+            String(payment.payment_status || "").toLowerCase() === "captured"
+    );
+
+    const totalAmountPaid = successfulPayments.reduce(
+        (total, payment) => total + Number(payment.payment_amount || 0),
+        0
+    );
+
+    if (loading) {
         return (
-            <div className="container py-5">
-                <h2>Booking details not found</h2>
-                <p className="text-secondary">
-                    Please select a movie, theatre, and showtime first.
-                </p>
+            <div className="container py-5 text-center text-white">
+                <div className="spinner-border text-danger" />
+                <p className="mt-3">Loading payment history...</p>
+            </div>
+        );
+    }
 
+    if (error) {
+        return (
+            <div className="container py-5 text-center">
+                <h4 className="text-white">{error}</h4>
                 <button
+                    type="button"
                     className="btn movix-btn mt-3"
-                    onClick={() => navigate("/")}
+                    onClick={fetchPaymentHistory}
+                    disabled={loading}
                 >
-                    Back to Home
+                    Try Again
                 </button>
             </div>
         );
     }
 
-
-    // Confirm demo booking
-    const handleSubmit = (event) => {
-        event.preventDefault();
-
-        if (showToast) return;
-
-        const storageKey =
-            `movix-booked-seats-${movie.id}-${theatreId || theatre || "default"}-${screen || "Standard"}-${time}`;
-
-        let existingBookedSeats = [];
-
-        try {
-            const savedSeats = JSON.parse(
-                localStorage.getItem(storageKey) || "[]"
-            );
-
-            existingBookedSeats = Array.isArray(savedSeats)
-                ? savedSeats
-                : [];
-        } catch {
-            existingBookedSeats = [];
-        }
-
-        // Recheck seat availability
-        const conflictingSeats = selectedSeats.filter((seat) =>
-            existingBookedSeats.includes(seat)
-        );
-
-        if (conflictingSeats.length > 0) {
-            alert(
-                `Sorry! These seats are already booked: ${conflictingSeats.join(
-                    ", "
-                )}. Please choose different seats.`
-            );
-
-            navigate("/seats", {
-                state: {
-                    movie,
-                    time,
-                    theatre,
-                    theatreId,
-                    screen,
-                },
-            });
-
-            return;
-        }
-
-        try {
-            let bookingHistory = [];
-
-            try {
-                const savedHistory = JSON.parse(
-                    localStorage.getItem("movix-bookings") || "[]"
-                );
-
-                bookingHistory = Array.isArray(savedHistory)
-                    ? savedHistory
-                    : [];
-            } catch {
-                bookingHistory = [];
-            }
-
-            const now = new Date();
-
-            const today = [
-                now.getFullYear(),
-                String(now.getMonth() + 1).padStart(2, "0"),
-                String(now.getDate()).padStart(2, "0"),
-            ].join("-");
-
-            const bookingId = `MOVIX-${Date.now()}`;
-
-            const booking = {
-                bookingId,
-                date: today,
-                movieId: movie.id,
-                movieTitle: movie.title,
-                poster: movie.poster,
-                language: movie.language,
-
-                theatre: theatre || "Movix Cinema",
-                theatreId: theatreId || theatre || "default",
-                screen: screen || "Standard",
-                time,
-
-                selectedSeats: [...selectedSeats],
-
-                selectedSeatDetails: seatDetails.map((item) => ({
-                    seat: item.seat,
-                    category: item.category,
-                    price: Number(item.price),
-                })),
-
-                // Original price, discount, and final price
-                originalAmount,
-                discountAmount,
-                couponCode: appliedCoupon?.code || null,
-                totalAmount: payableAmount,
-
-                customerName: customerName.trim(),
-                email: email.trim(),
-                paymentMethod,
-            };
-
-            // Save booking history
-            localStorage.setItem(
-                "movix-bookings",
-                JSON.stringify([...bookingHistory, booking])
-            );
-
-            // Mark selected seats as booked
-            const updatedBookedSeats = [
-                ...new Set([...existingBookedSeats, ...selectedSeats]),
-            ];
-
-            localStorage.setItem(
-                storageKey,
-                JSON.stringify(updatedBookedSeats)
-            );
-
-            setShowToast(true);
-
-            // Go to confirmation
-            setTimeout(() => {
-                navigate("/confirmation", {
-                    state: {
-                        movie,
-                        time,
-                        theatre: booking.theatre,
-                        theatreId: booking.theatreId,
-                        screen: booking.screen,
-
-                        selectedSeats: booking.selectedSeats,
-                        selectedSeatDetails: booking.selectedSeatDetails,
-
-                        totalAmount: booking.totalAmount,
-                        originalAmount: booking.originalAmount,
-                        discountAmount: booking.discountAmount,
-                        couponCode: booking.couponCode,
-
-                        customerName: booking.customerName,
-                        email: booking.email,
-                        paymentMethod: booking.paymentMethod,
-
-                        bookingId: booking.bookingId,
-                        date: booking.date,
-                    },
-                });
-            }, 2000);
-        } catch {
-            alert(
-                "Unable to save your demo booking. Please check your browser storage and try again."
-            );
-        }
-    };
-
     return (
         <section className="container py-5">
-            {/* Booking success notification */}
-            {showToast && (
-                <div
-                    className="movix-toast"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <div className="movix-toast-icon">✓</div>
+            <div className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+                <div>
+                    <p className="movix-tagline">
+                        YOUR TRANSACTION RECORDS
+                    </p>
 
-                    <div className="movix-toast-content">
-                        <strong>Booking Successful!</strong>
-                        <p className="mb-0">
-                            Your movie tickets have been booked.
-                        </p>
+                    <h2 className="text-white fw-bold">
+                        Payment History
+                    </h2>
+
+                    <p className="text-secondary mb-0">
+                        View your movie booking payments and transaction details.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    className="btn btn-outline-light"
+                    onClick={fetchPaymentHistory}
+                    disabled={loading}
+                >
+                    {loading ? "Refreshing..." : "↻ Refresh"}
+                </button>
+            </div>
+
+            {/* Payment summary */}
+            <div className="row g-3 mb-4">
+                <div className="col-md-4">
+                    <div className="payment-card">
+                        <small className="text-secondary">
+                            Total Transactions
+                        </small>
+                        <h3 className="text-white mt-2 mb-0">
+                            {payments.length}
+                        </h3>
                     </div>
                 </div>
-            )}
 
-            <button
-                className="btn btn-outline-light mb-4"
-                onClick={() => navigate(-1)}
-                disabled={showToast}
-            >
-                ← Back to Seats
-            </button>
-
-            <div className="row g-4">
-                {/* Payment form */}
-                <div className="col-lg-7">
-                    <p className="movix-tagline">ALMOST THERE</p>
-
-                    <h1 className="fw-bold mb-4">
-                        Complete Your Booking
-                    </h1>
-
-                    <form
-                        className="payment-card"
-                        onSubmit={handleSubmit}
-                    >
-                        <div className="mb-3">
-                            <label
-                                className="form-label"
-                                htmlFor="customerName"
-                            >
-                                Full Name
-                            </label>
-
-                            <input
-                                id="customerName"
-                                type="text"
-                                className="form-control"
-                                placeholder="Enter your name"
-                                value={customerName}
-                                onChange={(e) =>
-                                    setCustomerName(e.target.value)
-                                }
-                                autoComplete="name"
-                                required
-                                disabled={showToast}
-                            />
-                        </div>
-
-                        <div className="mb-4">
-                            <label
-                                className="form-label"
-                                htmlFor="customerEmail"
-                            >
-                                Email Address
-                            </label>
-
-                            <input
-                                id="customerEmail"
-                                type="email"
-                                className="form-control"
-                                placeholder="you@example.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                autoComplete="email"
-                                required
-                                disabled={showToast}
-                            />
-                        </div>
-
-                        <h5 className="mb-3">
-                            Choose Payment Method
-                        </h5>
-
-                        {[
-                            "UPI",
-                            "Credit / Debit Card",
-                            "Net Banking",
-                        ].map((method) => (
-                            <label
-                                key={method}
-                                className={`payment-option ${paymentMethod === method
-                                    ? "payment-option-active"
-                                    : ""
-                                    }`}
-                            >
-                                <input
-                                    type="radio"
-                                    name="payment"
-                                    value={method}
-                                    checked={paymentMethod === method}
-                                    onChange={(e) =>
-                                        setPaymentMethod(e.target.value)
-                                    }
-                                    disabled={showToast}
-                                />
-
-                                <span>{method}</span>
-                            </label>
-                        ))}
-
-                        <button
-                            type="submit"
-                            className="btn movix-btn w-100 mt-4"
-                            disabled={showToast}
-                        >
-                            {showToast
-                                ? "Booking Successful!"
-                                : `Confirm Demo Booking · ₹${payableAmount}`}
-                        </button>
-
-                        <p className="text-secondary small mt-3 mb-0">
-                            Demo only. No actual payment will be collected.
-                        </p>
-                    </form>
+                <div className="col-md-4">
+                    <div className="payment-card">
+                        <small className="text-secondary">
+                            Successful Payments
+                        </small>
+                        <h3 className="text-success mt-2 mb-0">
+                            {successfulPayments.length}
+                        </h3>
+                    </div>
                 </div>
 
-                {/* Booking summary */}
-                <div className="col-lg-5">
+                <div className="col-md-4">
                     <div className="payment-card">
-                        <h4 className="mb-4">Booking Summary</h4>
-
-                        <div className="d-flex gap-3 mb-4">
-                            <img
-                                src={movie.poster}
-                                alt={movie.title}
-                                className="payment-poster"
-                            />
-
-                            <div>
-                                <h5>{movie.title}</h5>
-
-                                <p className="text-secondary mb-1">
-                                    {movie.language}
-                                </p>
-
-                                <p className="text-secondary mb-1">{time}</p>
-
-                                <p className="text-secondary mb-1">
-                                    {theatre || "Movix Cinema"}
-                                </p>
-
-                                <p className="text-secondary mb-0">
-                                    Screen: {screen || "Standard"}
-                                </p>
-                            </div>
-                        </div>
-
-                        <hr />
-
-                        <h6 className="mb-3">Selected Seats</h6>
-
-                        {seatDetails.map((item) => (
-                            <div
-                                key={item.seat}
-                                className="d-flex justify-content-between align-items-center gap-3 mb-3"
-                            >
-                                <div>
-                                    <strong>{item.seat}</strong>
-                                    <small className="d-block text-secondary">
-                                        {item.category}
-                                    </small>
-                                </div>
-
-                                <strong>₹{item.price}</strong>
-                            </div>
-                        ))}
-
-                        <hr />
-
-                        {/* Coupon section */}
-
-                        <div className="coupon-section">
-                            <h5 className="mb-3">
-                                <i className="bi bi-ticket-perforated me-2"></i>
-                                Apply Coupon
-                            </h5>
-
-                            <div className="input-group mb-2">
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    value={couponCode}
-                                    onChange={(e) => {
-                                        setCouponCode(e.target.value.toUpperCase());
-                                        setAppliedCoupon(null);
-                                        setCouponMessage("");
-                                        setCouponError("");
-                                    }}
-                                    placeholder="Enter coupon code"
-                                    aria-label="Coupon code"
-                                />
-
-                                <button
-                                    type="button"
-                                    className="btn btn-danger"
-                                    onClick={handleApplyCoupon}
-                                >
-                                    Apply
-                                </button>
-                            </div>
-
-                            {originalAmount <= 300 ? (
-                                <div className="alert alert-warning py-2 mb-2 small">
-                                    <i className="bi bi-info-circle me-2"></i>
-                                    Coupons are available only for bookings above ₹300.
-                                    Add more tickets to unlock coupon offers!
-                                </div>
-                            ) : (
-                                <div className="alert alert-success py-2 mb-2 small">
-                                    <strong>MOVIX10</strong> – Get 10% off
-                                    <br />
-                                    <strong>MOVIX50</strong> – Get ₹50 off
-                                </div>
-                            )}
-
-                            {couponMessage && (
-                                <div className="alert alert-success py-2 mb-2">
-                                    {couponMessage}
-                                </div>
-                            )}
-
-                            {couponError && (
-                                <div className="alert alert-danger py-2 mb-0">
-                                    {couponError}
-                                </div>
-                            )}
-                        </div>
-                        <hr />
-
-                        <div className="d-flex justify-content-between mb-2">
-                            <span>Ticket total</span>
-                            <span>₹{originalAmount}</span>
-                        </div>
-
-                        <div className="d-flex justify-content-between mb-2">
-                            <span>Discount</span>
-                            <strong className="text-success">
-                                −₹{discountAmount}
-                            </strong>
-                        </div>
-
-                        {appliedCoupon && (
-                            <div className="d-flex justify-content-between mb-3">
-                                <span>Coupon applied</span>
-                                <strong>{appliedCoupon.code}</strong>
-                            </div>
-                        )}
-
-                        <hr />
-
-                        <div className="d-flex justify-content-between gap-3">
-                            <strong>Amount to Pay</strong>
-
-                            <strong className="movie-rating fs-5">
-                                ₹{payableAmount}
-                            </strong>
-                        </div>
+                        <small className="text-secondary">
+                            Total Amount Paid
+                        </small>
+                        <h3 className="movie-rating mt-2 mb-0">
+                            ₹{totalAmountPaid.toFixed(2)}
+                        </h3>
                     </div>
                 </div>
             </div>
+
+            {/* Payment history */}
+            {payments.length === 0 ? (
+                <div className="payment-card text-center py-5">
+                    <h4 className="text-white">No Payment History</h4>
+                    <p className="text-secondary mb-0">
+                        Your completed movie payments will appear here.
+                    </p>
+                </div>
+            ) : (
+                <div className="row g-4">
+                    {payments.map((payment, index) => (
+                        <div
+                            className="col-12"
+                            key={
+                                payment.razorpay_payment_id ||
+                                payment.booking_id ||
+                                index
+                            }
+                        >
+                            <div className="payment-card">
+                                <div className="row g-4">
+                                    {/* Movie poster */}
+                                    <div className="col-md-3 col-lg-2">
+                                        <img
+                                            src={getPosterUrl(payment.poster)}
+                                            alt={payment.movie_title || "Movie poster"}
+                                            className="payment-poster payment-history-poster"
+                                            onError={(event) => {
+                                                event.currentTarget.onerror = null;
+                                                event.currentTarget.src =
+                                                    "/placeholder-movie.png";
+                                            }}
+                                        />
+                                    </div>
+
+                                    <div className="col-md-9 col-lg-10">
+                                        <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                            <div>
+                                                <h4 className="text-white fw-bold mb-2">
+                                                    {payment.movie_title || "Movie"}
+                                                </h4>
+
+                                                <p className="text-secondary mb-1">
+                                                    {payment.theatre_name || "Theatre not available"}
+                                                </p>
+
+                                                <p className="text-secondary mb-0">
+                                                    Screen: {payment.screen_name || "Not available"}
+                                                </p>
+                                            </div>
+
+                                            <span
+                                                className={`badge ${getStatusClass(
+                                                    payment.payment_status
+                                                )}`}
+                                            >
+                                                {payment.payment_status || "Unknown"}
+                                            </span>
+                                        </div>
+
+                                        <hr className="border-secondary" />
+
+                                        {/* Show details */}
+                                        <div className="row g-3">
+                                            <div className="col-md-6">
+                                                <small className="text-secondary">
+                                                    Show Date
+                                                </small>
+                                                <p className="text-white mb-0">
+                                                    {formatShowDate(payment.show_date)}
+                                                </p>
+                                            </div>
+
+                                            <div className="col-md-6">
+                                                <small className="text-secondary">
+                                                    Show Time
+                                                </small>
+                                                <p className="text-white mb-0">
+                                                    {formatTime(payment.show_time)}
+                                                </p>
+                                            </div>
+
+                                            <div className="col-md-6">
+                                                <small className="text-secondary">
+                                                    Payment Date
+                                                </small>
+                                                <p className="text-white mb-0">
+                                                    {formatDate(payment.payment_date)}
+                                                </p>
+                                            </div>
+
+                                            <div className="col-md-6">
+                                                <small className="text-secondary">
+                                                    Payment Method
+                                                </small>
+                                                <p className="text-white mb-0">
+                                                    {payment.payment_method || "Not available"}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <hr className="border-secondary" />
+
+                                        {/* Transaction details */}
+                                        <div className="row g-3">
+                                            <div className="col-md-6">
+                                                <small className="text-secondary">
+                                                    Booking ID
+                                                </small>
+                                                <p className="text-white mb-0">
+                                                    #{payment.booking_id}
+                                                </p>
+                                            </div>
+
+                                            <div className="col-md-6">
+                                                <small className="text-secondary">
+                                                    Transaction Amount
+                                                </small>
+                                                <h4 className="movie-rating mb-0">
+                                                    {payment.currency || "INR"}{" "}
+                                                    {Number(payment.payment_amount || 0).toFixed(2)}
+                                                </h4>
+                                            </div>
+
+                                            <div className="col-12">
+                                                <small className="text-secondary">
+                                                    Razorpay Payment ID
+                                                </small>
+                                                <p className="text-white mb-0 text-break">
+                                                    {payment.razorpay_payment_id || "Not available"}
+                                                </p>
+                                            </div>
+
+                                            <div className="col-12">
+                                                <small className="text-secondary">
+                                                    Razorpay Order ID
+                                                </small>
+                                                <p className="text-white mb-0 text-break">
+                                                    {payment.razorpay_order_id || "Not available"}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
         </section>
     );
 }

@@ -1,0 +1,159 @@
+
+.login-page {
+  min-height: 100vh;
+  background: #141414;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 575px;
+  background: #1c1c27;
+  padding: 40px 45px;
+  border: 1px solid #30303c;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+}
+
+.movix-tagline {
+  color: #f04464;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  margin-bottom: 20px;
+}
+
+.login-title {
+  color: #ffffff;
+  text-align: center;
+  font-size: 38px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.login-subtitle {
+  color: #a8a8b8;
+  text-align: center;
+  font-size: 16px;
+  margin-bottom: 32px;
+}
+
+.login-card .form-label {
+  color: #ffffff;
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+
+.login-card .form-control {
+  min-height: 50px;
+  padding: 13px 16px;
+  background: #252632;
+  color: #ffffff;
+  border: 1px solid #414354;
+  border-radius: 10px;
+}
+
+.login-card .form-control::placeholder {
+  color: #9294a5;
+}
+
+.login-card .form-control:focus {
+  background: #252632;
+  color: #ffffff;
+  border-color: #f04464;
+  box-shadow: 0 0 0 0.15rem rgba(240, 68, 100, 0.2);
+}
+
+.login-card .form-check-label {
+  color: #c5c5d0;
+}
+
+.login-card .form-check-input {
+  background-color: #252632;
+  border-color: #777888;
+}
+
+.login-card .form-check-input:checked {
+  background-color: #f04464;
+  border-color: #f04464;
+}
+
+.password-toggle {
+  min-width: 45px;
+  background: #f04464;
+  color: #ffffff;
+  border: 1px solid #f04464;
+  border-radius: 0 8px 8px 0;
+}
+
+.password-toggle:hover {
+  background: #d93455;
+  color: #ffffff;
+}
+
+.forgot-link {
+  color: #f04464;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.forgot-link:hover {
+  color: #ff6b86;
+}
+
+.login-btn {
+  width: 100%;
+  padding: 14px;
+  background: #f04464;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.login-btn:hover {
+  background: #d93455;
+}
+
+.login-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.login-footer {
+  color: #a8a8b8;
+  text-align: center;
+  margin-top: 28px;
+  margin-bottom: 0;
+}
+
+.login-footer a {
+  color: #f04464;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-footer a:hover {
+  color: #ff6b86;
+}
+
+.login-card .alert-danger {
+  background: #3a2029;
+  color: #ff9aaa;
+  border: 1px solid #713444;
+}
+
+@media (max-width: 576px) {
+  .login-card {
+    padding: 28px 22px;
+  }
+
+  .login-title {
+    font-size: 30px;
+  }
+}
