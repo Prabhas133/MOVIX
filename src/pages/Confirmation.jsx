@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { QRCodeSVG } from "qrcode.react";
 
-const API_URL = "http://localhost:5000";
+const API_URL = "https://movix-backend.duckdns.org";
 
 function Confirmation() {
   const navigate = useNavigate();

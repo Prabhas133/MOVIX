@@ -49,8 +49,8 @@ function Signup() {
       setLoading(true);
 
       const url = role === "admin"
-        ? "http://localhost:5000/admin/create"
-        : "http://localhost:5000/user/register";
+        ? "https://movix-backend.duckdns.org/admin/create"
+        : "https://movix-backend.duckdns.org/user/register";
 
       const payload = {
         username: formData.username.trim(),

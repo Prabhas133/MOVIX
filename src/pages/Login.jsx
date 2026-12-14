@@ -24,8 +24,8 @@ function Login() {
       setLoading(true);
 
       const url = role === "admin"
-        ? "http://localhost:5000/admin/login"
-        : "http://localhost:5000/user/login";
+        ? "https://movix-backend.duckdns.org/admin/login"
+        : "https://movix-backend.duckdns.org/user/login";
 
       const response = await axios.post(
         url,

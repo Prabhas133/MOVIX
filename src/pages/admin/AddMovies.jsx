@@ -68,7 +68,7 @@ const AdminAddMovie = () => {
             }
 
             const response = await axios.post(
-                "http://localhost:5000/admin/movies/add",
+                "https://movix-backend.duckdns.org/admin/movies/add",
                 data,
                 {
                     withCredentials: true

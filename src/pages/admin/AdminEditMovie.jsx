@@ -37,7 +37,7 @@ const AdminEditMovie = () => {
       setError("");
 
       const response = await axios.get(
-        "http://localhost:5000/admin/movies",
+        "https://movix-backend.duckdns.org/admin/movies",
         { withCredentials: true }
       );
 
@@ -122,7 +122,7 @@ const AdminEditMovie = () => {
       }
 
       const response = await axios.put(
-        `http://localhost:5000/admin/movies/update/${movie_id}`,
+        `https://movix-backend.duckdns.org/admin/movies/update/${movie_id}`,
         data,
         { withCredentials: true }
       );

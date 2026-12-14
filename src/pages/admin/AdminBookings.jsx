@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 
-const API = "http://localhost:5000";
+const API = "https://movix-backend.duckdns.org";
 
 function AdminBookings() {
   const [bookings, setBookings] = useState([]);

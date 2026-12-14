@@ -7,7 +7,7 @@ import "react-toastify/dist/ReactToastify.css";
 import MovieCard from "../components/MovieCard";
 import TrendingMovies from "../components/TrendingMovies.jsx";
 
-const API_URL = "http://localhost:5000";
+const API_URL = "https://movix-backend.duckdns.org";
 
 function Home() {
     const [movies, setMovies] = useState([]);
@@ -30,8 +30,8 @@ function Home() {
             const role = isAdmin ? "admin" : "user";
 
             const url = role === "admin"
-                ? "http://localhost:5000/user/movies"
-                : "http://localhost:5000/user/movies";
+                ? "https://movix-backend.duckdns.org/user/movies"
+                : "https://movix-backend.duckdns.org/user/movies";
 
             const response = await axios.get(url, {
                 withCredentials: true

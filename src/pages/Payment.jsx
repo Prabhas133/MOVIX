@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-const API_URL = "http://localhost:5000";
+const API_URL = "https://movix-backend.duckdns.org";
 
 function Payment() {
     const [payments, setPayments] = useState([]);

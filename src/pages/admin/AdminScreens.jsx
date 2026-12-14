@@ -30,7 +30,7 @@ function AdminScreens() {
             setLoading(true);
 
             const response = await axios.get(
-                "http://localhost:5000/admin/screens",
+                "https://movix-backend.duckdns.org/admin/screens",
                 { withCredentials: true }
             );
 
@@ -55,7 +55,7 @@ function AdminScreens() {
             setDeleting(true);
 
             const response = await axios.delete(
-                `http://localhost:5000/admin/screens/delete/${deleteId}`,
+                `https://movix-backend.duckdns.org/admin/screens/delete/${deleteId}`,
                 { withCredentials: true }
             );
 

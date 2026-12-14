@@ -2,7 +2,7 @@
 import React, { useRef } from "react";
 import { Link } from "react-router-dom";
 
-const API_URL = "http://localhost:5000";
+const API_URL = "https://movix-backend.duckdns.org";
 
 const getPosterUrl = (poster) => {
     if (!poster) return "/placeholder-movie.png";

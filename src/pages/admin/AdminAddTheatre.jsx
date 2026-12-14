@@ -22,7 +22,7 @@ function AdminAddTheatre() {
             setLoading(true);
 
             const response = await axios.post(
-                "http://localhost:5000/admin/theatres/add",
+                "https://movix-backend.duckdns.org/admin/theatres/add",
                 {
                     theatre_name: theatreName.trim(),
                     theatre_address: theatreAddress.trim()

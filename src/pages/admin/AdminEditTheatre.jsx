@@ -24,7 +24,7 @@ function AdminEditTheatre() {
             setLoading(true);
 
             const response = await axios.get(
-                "http://localhost:5000/admin/theatres",
+                "https://movix-backend.duckdns.org/admin/theatres",
                 { withCredentials: true }
             );
 
@@ -62,7 +62,7 @@ function AdminEditTheatre() {
             setUpdating(true);
 
             const response = await axios.put(
-                `http://localhost:5000/admin/theatres/update/${theatre_id}`,
+                `https://movix-backend.duckdns.org/admin/theatres/update/${theatre_id}`,
                 {
                     theatre_name: theatreName.trim(),
                     theatre_address: theatreAddress.trim()

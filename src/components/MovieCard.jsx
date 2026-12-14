@@ -8,7 +8,7 @@ function MovieCard({ movie, canBook = true }) {
         movie.status?.trim().toLowerCase() === "now_showing";
 
     const posterUrl = movie.poster
-        ? `http://localhost:5000/static/uploads/${encodeURIComponent(movie.poster)}`
+        ? `https://movix-backend.duckdns.org/static/uploads/${encodeURIComponent(movie.poster)}`
         : "";
 
     return (

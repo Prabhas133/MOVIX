@@ -30,7 +30,7 @@ function AdminAddScreen() {
             setLoading(true);
 
             const response = await axios.get(
-                "http://localhost:5000/admin/theatres",
+                "https://movix-backend.duckdns.org/admin/theatres",
                 { withCredentials: true }
             );
 
@@ -63,7 +63,7 @@ function AdminAddScreen() {
             setSaving(true);
 
             const response = await axios.post(
-                "http://localhost:5000/admin/screens/add",
+                "https://movix-backend.duckdns.org/admin/screens/add",
                 {
                     theatre_id: Number(theatreId),
                     screen_name: screenName.trim(),

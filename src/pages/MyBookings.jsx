@@ -5,7 +5,7 @@ import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-const API_URL = "http://localhost:5000";
+const API_URL = "https://movix-backend.duckdns.org";
 
 // Use only images hosted by the Flask server. No TMDB image URLs.
 const getPosterUrl = (poster) => {

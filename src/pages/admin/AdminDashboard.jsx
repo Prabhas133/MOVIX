@@ -57,7 +57,7 @@ const AdminDashboard = () => {
             setError("");
 
             const response = await axios.get(
-                "http://localhost:5000/admin/dashboard",
+                "https://movix-backend.duckdns.org/admin/dashboard",
                 { withCredentials: true }
             );
 
@@ -87,7 +87,7 @@ const AdminDashboard = () => {
     const handleLogout = async () => {
         try {
             await axios.post(
-                "http://localhost:5000/admin/logout",
+                "https://movix-backend.duckdns.org/admin/logout",
                 {},
                 { withCredentials: true }
             );

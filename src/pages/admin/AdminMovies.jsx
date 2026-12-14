@@ -21,7 +21,7 @@ const AdminMovies = () => {
       setError("");
 
       const response = await axios.get(
-        "http://localhost:5000/admin/movies",
+        "https://movix-backend.duckdns.org/admin/movies",
         { withCredentials: true }
       );
 
@@ -61,7 +61,7 @@ const AdminMovies = () => {
       setError("");
 
       const response = await axios.delete(
-        `http://localhost:5000/admin/movies/delete/${deleteId}`,
+        `https://movix-backend.duckdns.org/admin/movies/delete/${deleteId}`,
         { withCredentials: true }
       );
 

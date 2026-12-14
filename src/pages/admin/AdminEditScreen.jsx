@@ -32,10 +32,10 @@ function AdminEditScreen() {
             setLoading(true);
 
             const [screenResponse, theatreResponse] = await Promise.all([
-                axios.get("http://localhost:5000/admin/screens", {
+                axios.get("https://movix-backend.duckdns.org/admin/screens", {
                     withCredentials: true
                 }),
-                axios.get("http://localhost:5000/admin/theatres", {
+                axios.get("https://movix-backend.duckdns.org/admin/theatres", {
                     withCredentials: true
                 })
             ]);
@@ -81,7 +81,7 @@ function AdminEditScreen() {
             setUpdating(true);
 
             const response = await axios.put(
-                `http://localhost:5000/admin/screens/update/${screen_id}`,
+                `https://movix-backend.duckdns.org/admin/screens/update/${screen_id}`,
                 {
                     theatre_id: Number(theatreId),
                     screen_name: screenName.trim(),

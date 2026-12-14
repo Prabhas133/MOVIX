@@ -23,7 +23,7 @@ function AdminTheatres() {
             setLoading(true);
 
             const response = await axios.get(
-                "http://localhost:5000/admin/theatres",
+                "https://movix-backend.duckdns.org/admin/theatres",
                 { withCredentials: true }
             );
 
@@ -48,7 +48,7 @@ function AdminTheatres() {
             setDeleting(true);
 
             const response = await axios.delete(
-                `http://localhost:5000/admin/theatres/delete/${deleteId}`,
+                `https://movix-backend.duckdns.org/admin/theatres/delete/${deleteId}`,
                 { withCredentials: true }
             );
 

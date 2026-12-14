@@ -14,7 +14,7 @@ import {
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-const API = "http://localhost:5000";
+const API = "https://movix-backend.duckdns.org";
 
 function AdminAddShow() {
     const navigate = useNavigate();

@@ -30,8 +30,8 @@ function OTPVerification() {
       setLoading(true);
 
       const url = role === "admin"
-        ? "http://localhost:5000/admin/otpverify"
-        : "http://localhost:5000/user/otpverify";
+        ? "https://movix-backend.duckdns.org/admin/otpverify"
+        : "https://movix-backend.duckdns.org/user/otpverify";
 
       const payload = role === "admin"
         ? { otp: otp.trim(), userEmail }
